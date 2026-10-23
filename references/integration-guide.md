@@ -67,6 +67,27 @@ gitleaks detect --source <目录> --report-format json --report-path gitleaks.js
 
 JSON 结构：`[].{RuleID, File, StartLine, Secret, Match}`。聚合时 Secret/Match 必须**脱敏**（头 6 + `***` + 尾 4）。
 
+## Nuclei（Web DAST，仅限已授权目标）
+
+```bash
+# 安装：GitHub Releases 二进制（Windows zip）
+# 模板：首次 -update-templates（v10.x 走 codeload 源码包，release 无 zip 资产）；
+#       模板装到 ~/nuclei-templates 后本地离线可用
+
+nuclei -u http://<目标> -j -o nuclei.json \
+  -severity low,medium,high,critical \
+  -exclude-tags intrusive,dos,fuzz -rl 60 -duc -silent -nc
+# -exclude-tags  降噪关键：排除 DoS / 侵入式 / fuzz 模板，避免影响目标可用性
+# -rl 60         限速，内网站点友好
+# -duc           禁用更新检查（模板已本地就绪时避免启动联网卡顿）
+# -j             JSONL 输出（逐行 JSON，聚合器已支持）
+```
+
+JSONL 每行结构：`{template-id, info.{name, severity, tags, classification.{cve-id, cwe-id}, reference}, type, host, matched-at, extracted-results}`。
+severity 词汇 `critical/high/medium/low/info`，已是标准小写词汇。
+**网络策略与 trivy 相同：直连目标**（内网地址走系统代理不通，代码需剔除 proxy 环境变量）。
+**授权闸门**：DAST 是主动探测，仅限自有 / 已授权资产——见 references/authorization-gate.md。
+
 ## Checkov（IaC 首选）
 
 ```bash
